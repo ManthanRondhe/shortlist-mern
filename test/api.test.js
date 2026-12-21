@@ -6,7 +6,7 @@ import { app, Job } from "../server/api.js";
 import { once } from "node:events";
 let db, server, url;
 before(async () => {
-  db = await MongoMemoryServer.create();
+  db = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } });
   await mongoose.connect(db.getUri());
   server = app.listen(0, "127.0.0.1");
   await once(server, "listening");

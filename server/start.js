@@ -4,7 +4,7 @@ let db;
 let uri = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/shortlist";
 if (process.argv.includes("--demo")) {
   const { MongoMemoryServer } = await import("mongodb-memory-server-core");
-  db = await MongoMemoryServer.create();
+  db = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } });
   uri = db.getUri();
 }
 try {

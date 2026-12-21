@@ -330,3 +330,8 @@ footer {
     padding: 9px;
   }
 }
+@media (min-width: 801px) {
+  .headings::after {
+    content: "";
+  }
+}
