@@ -1,24 +1,12 @@
 import express from "express";
 import mongoose from "mongoose";
-import { fields, stages } from "../shared.js";
-export const Job = mongoose.model(
-  "Job",
-  new mongoose.Schema(
-    {
-      company: { type: String, required: true },
-      role: { type: String, required: true },
-      stage: { type: String, enum: stages, required: true },
-      location: String,
-      followUp: String,
-      notes: String,
-    },
-    { timestamps: true, versionKey: false },
-  ),
-);
+import { fields } from "../shared.js";
+import { Job } from "./job.js";
+export { Job };
 export const app = express();
 app.use(express.json({ limit: "24kb" }));
 app.use("/api", (req, res, next) => {
-  if (!["GET", "HEAD"].includes(req.method) && !req.is("application/json"))
+  if (["POST", "PUT"].includes(req.method) && !req.is("application/json"))
     return res.status(415).json({ error: "Expected JSON." });
   next();
 });
@@ -30,11 +18,9 @@ function validate(req, res, next) {
   const result = fields.safeParse(req.body);
   if (!result.success) {
     const issue = result.error.issues[0];
-    return res
-      .status(400)
-      .json({
-        error: (issue.path.join(".") || "Application") + " — " + issue.message,
-      });
+    return res.status(400).json({
+      error: (issue.path.join(".") || "Application") + " — " + issue.message,
+    });
   }
   req.job = result.data;
   next();
