@@ -47,6 +47,35 @@ try {
   await click("Aurora");
   await page.getByLabel("Stage").selectOption("Interview");
   await page.getByLabel("Follow-up date").fill("2028-04-10");
+  if (!preview) {
+    // Inject an invalid field after client validation to exercise the real API.
+    await page.route(
+      "**/api/jobs/*",
+      (route) =>
+        route.continue({
+          postData: JSON.stringify({
+            ...route.request().postDataJSON(),
+            status: "invalid",
+          }),
+        }),
+      { times: 1 },
+    );
+    const rejected = page.waitForResponse(
+      (r) => r.request().method() === "PUT",
+    );
+    await click("Save application");
+    assert.equal((await rejected).status(), 400);
+    await page.getByRole("alert").waitFor();
+    assert.equal(await page.getByLabel("Stage").inputValue(), "Interview");
+    assert.equal(
+      await page.getByLabel("Follow-up date").inputValue(),
+      "2028-04-10",
+    );
+    const rows = page.locator("button.row").filter({ hasText: "Aurora" });
+    assert.equal(await rows.count(), 1);
+    assert.match(await rows.innerText(), /Saved/);
+    console.log("Rejected update retained draft and original row");
+  }
   await click("Save application");
   await page.locator("dialog").waitFor({ state: "detached" });
   await page.locator("section .Interview").click();

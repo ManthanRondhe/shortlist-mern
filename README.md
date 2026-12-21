@@ -79,13 +79,34 @@ On Render, a temporary application was created, retrieved, edited and deleted. A
 
 ## AI development experience
 
-Codex helped implement and test the app. For codebase analysis I ran the local indexer bundled with the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) version 2.3.5 directly against Git commits and inspected its generated catalog. I also tried the extension’s chat for a refactor review. Provider startup and login errors prevented a response. The three findings below came from the local analysis engine.
+Codex assisted with implementation and testing. I used [Code0 for VS Code](https://marketplace.visualstudio.com/items?itemName=frigga.code0) version 2.3.5 in three interactive reviews through OpenRouter’s Auto (free) option. Each prompt described the relevant code and asked for read-only advice. I checked the suggestions against the implementation and added regression tests.
+
+### 1. React editor and failed saves
+
+I asked Code0 to review how the dashboard and editor share responsibility for a save. It suggested testing an invalid PUT for duplicate rows and visible errors. Code0 expected 422. I checked the Express validation handler and used the actual contract, **400**. The application calls the field `stage`, so the [Chrome test](scripts/browser.js) adds an unexpected `status` field after client validation and sends the request to Express.
+
+The test passed. The editor showed an error and kept the selected stage and date. One unchanged row remained in the list, and retrying saved the draft successfully.
+
+### 2. MongoDB sorting and expiry
+
+I asked how to check the workspace query and its indexes. Code0 recommended checking a future-dated record, the compound index and the separate TTL index. I adapted the example to Mongoose with `Job.find().lean()` and inspected the actual indexes using `Job.collection.indexes()`.
+
+The [database test](test/api.test.js) confirmed the key order and zero-second TTL setting. A query plan with an explicit index hint showed an index scan without a separate sort. This checks what the index can do. The planner can choose a different plan on real data. A separate API assertion checks that expired records disappear from results even if MongoDB has yet to delete them.
+
+### 3. Protecting server-managed fields
+
+I asked Code0 for missing cases in the visitor isolation tests. It proposed submitting client-controlled ownership and expiry fields and retrying a write without the workspace cookie. I tested each field separately on both POST and PUT, then compared document counts and the full original document in MongoDB.
+
+The [hosted-mode tests](test/api.test.js) passed. Forged fields returned **400**, missing cookies returned **401**, and the rejected requests left the database unchanged.
+
+### Earlier codebase analysis
+
+I also used the extension’s bundled local indexer directly against Git commits. Two findings helped check the application structure.
 
 | Activity | Code0 finding | Independent check and outcome |
 | --- | --- | --- |
 | API review | At `fee84f8` the catalog reported zero routes with a shared path variable. | I inspected the handlers and changed their paths to literals. At `525202c` all four method/path pairs appeared. The HTTP suite exercises each pair. |
 | Frontend integration | At `525202c` the unresolved import pointed from the React entry point to `./style.css`. | I checked the source tree, added the stylesheet and built the client with Vite. At `be78f4d` there were zero unresolved imports. |
-| Persistence review | The initial catalog listed find, create, findByIdAndUpdate and findByIdAndDelete. Formatting later caused the catalog to lose the model. | I extracted the schema into `server/job.js`. At `eeb13e8` the model was visible again, although the index still missed cross-file database calls. Direct Mongoose assertions and API reads check the actual writes. |
 
 ## Limitations
 

@@ -89,8 +89,33 @@ test("newest first, with deterministic ordering on ties", async () => {
     rows.map((j) => j._id),
     [c.id, b.id, a.id],
   );
+});
+test("hosted list has an ordered compound index and separate expiry index", async () => {
+  await Job.init();
   const indexes = await Job.collection.indexes();
-  assert.ok(indexes.some((i) => i.key.updatedAt === -1 && i.key._id === -1));
+  const key = { owner: 1, updatedAt: -1, _id: -1 };
+  assert.ok(indexes.some((i) => JSON.stringify(i.key) === JSON.stringify(key)));
+  assert.ok(
+    indexes.some((i) => i.key.expiresAt === 1 && i.expireAfterSeconds === 0),
+  );
+  const owner = "index-test";
+  const job = await Job.create({
+    ...sample,
+    owner,
+    expiresAt: new Date(Date.now() + 86400000),
+  });
+  const query = Job.find({ owner, expiresAt: { $gt: new Date() } })
+    .sort({ updatedAt: -1, _id: -1 })
+    .lean();
+  assert.deepEqual(
+    (await query.clone()).map((j) => String(j._id)),
+    [job.id],
+  );
+  // A hint verifies index capability without depending on planner choices for small fixtures.
+  const { queryPlanner } = await query.hint(key).explain("queryPlanner");
+  const plan = JSON.stringify(queryPlanner.winningPlan);
+  assert.match(plan, /"stage":"IXSCAN"/);
+  assert.doesNotMatch(plan, /"stage":"SORT"/);
 });
 test("hosted visitors can only see and modify their own records", async (t) => {
   process.env.HOSTED_DEMO = "1";
@@ -117,6 +142,19 @@ test("hosted visitors can only see and modify their own records", async (t) => {
   assert.equal(created.owner, undefined);
   const second = await visit();
   const path = "/" + created._id;
+  await call("PUT", 401, sample, path);
+  await call("POST", 401, sample);
+  const before = await Job.collection.findOne({
+    _id: new mongoose.Types.ObjectId(created._id),
+  });
+  const count = await Job.countDocuments();
+  for (const extra of [{ owner: "other" }, { expiresAt: "2030-01-01" }]) {
+    const payload = { ...sample, role: "Unexpected change", ...extra };
+    assert.equal((await send(first, "POST", "", payload)).status, 400);
+    assert.equal((await send(first, "PUT", path, payload)).status, 400);
+  }
+  assert.equal(await Job.countDocuments(), count);
+  assert.deepEqual(await Job.collection.findOne({ _id: before._id }), before);
   assert.equal((await send(second, "PUT", path, sample)).status, 404);
   assert.equal((await send(second, "DELETE", path)).status, 404);
   assert.equal((await send(first, "PUT", path, sample)).status, 200);
