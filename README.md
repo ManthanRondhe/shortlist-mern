@@ -2,6 +2,10 @@
 
 Shortlist is a personal job application tracker. It puts the role, current stage, notes and next follow-up in one place so you can pick up a search without digging through email.
 
+[Try the live preview](https://manthanrondhe.github.io/shortlist-mern/) · [Implementation walkthrough](WALKTHROUGH.md)
+
+The GitHub Pages preview runs the same React interface with sample data in session storage. Changes survive reloads within the tab. Use fictional entries. Run the MERN version below to exercise Express and MongoDB.
+
 ![Shortlist dashboard with sample applications](demo.png)
 
 ## Try it locally
@@ -40,10 +44,10 @@ The server waits for MongoDB before listening. If startup fails, check the conne
 
 ## Design
 
-- **React + Vite** — `src/main.jsx` holds the dashboard, modal editor and date display. The dashboard derives counts and filtered results from one list. Writes update the list only after the server confirms them. A failed save keeps the form open.
+- **React + Vite** — `src/main.jsx` owns dashboard state. `Editor.jsx` handles form state and confirmation, `FollowUp.jsx` formats dates, and `api.js` handles HTTP and error responses. The dashboard derives counts and filtered results from one list. Writes update the list only after the server confirms them. A failed save keeps the form open.
 - **Shared validation** — `shared.js` defines the stages and a strict Zod schema. The server validates every write independently. Date-only strings keep follow-ups on the selected calendar day across time zones.
 - **Express on Node.js** — `server/start.js` connects to MongoDB and starts the process. `server/api.js` serves the Vite build and handles JSON requests on the same origin.
-- **MongoDB + Mongoose** — `server/job.js` defines one document per application with automatic creation and update timestamps. No joins are required.
+- **MongoDB + Mongoose** — `server/job.js` defines one document per application with automatic creation and update timestamps. A compound index on updatedAt and _id supports newest-first retrieval with stable ordering on ties. The list uses lean reads to avoid building full Mongoose documents.
 
 | Request | Success |
 | --- | --- |
@@ -65,9 +69,11 @@ Errors return an `error` message. Invalid fields and malformed IDs return 400, m
 - `npm test` starts temporary MongoDB and calls Express over HTTP. It checks persistence, invalid updates, deletion, stale IDs, malformed JSON, content types and field validation.
 - `npm run test:browser` builds the client, launches a separate demo on port 3187 and uses Playwright with installed Chrome. It regenerates the screenshot and exercises creation, reload, editing, filtering, search and deletion, including a 375px viewport. Set `BROWSER_CHANNEL=msedge` to use installed Edge instead.
 
+- To test the static version, run `npm run build:preview`, set `TEST_PREVIEW=1` and run `node scripts/browser.js`. The preview build goes into the ignored preview directory.
+
 ## AI development experience
 
-Codex helped implement and test the app. For codebase analysis I ran the local indexer bundled with the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) version 2.3.5 directly against Git commits and inspected its generated catalog. These activities used Code0's analysis engine through Node, without a hosted chat session.
+Codex helped implement and test the app. For codebase analysis I ran the local indexer bundled with the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) version 2.3.5 directly against Git commits and inspected its generated catalog. I also tried the extension’s chat for a refactor review. Provider startup and login errors prevented a response. The three findings below came from the local analysis engine.
 
 | Activity | Code0 finding | Independent check and outcome |
 | --- | --- | --- |

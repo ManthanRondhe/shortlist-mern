@@ -12,7 +12,7 @@ app.use("/api", (req, res, next) => {
 });
 
 app.get("/api/jobs", async (req, res) =>
-  res.json(await Job.find().sort({ updatedAt: -1 })),
+  res.json(await Job.find().sort({ updatedAt: -1, _id: -1 }).lean()),
 );
 function validate(req, res, next) {
   const result = fields.safeParse(req.body);

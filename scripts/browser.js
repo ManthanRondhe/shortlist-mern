@@ -2,10 +2,21 @@
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import assert from "node:assert/strict";
-const child = spawn(process.execPath, ["server/start.js", "--demo"], {
-  env: { ...process.env, PORT: "3187" },
-  stdio: ["ignore", "pipe", "inherit"],
-});
+const preview = process.env.TEST_PREVIEW === "1";
+const child = spawn(
+  process.execPath,
+  preview
+    ? [
+        "--input-type=module",
+        "-e",
+        'import express from "express"; express().use(express.static("preview")).listen(3187,"127.0.0.1",()=>console.log("http://127.0.0.1:3187"))',
+      ]
+    : ["server/start.js", "--demo"],
+  {
+    env: { ...process.env, PORT: "3187" },
+    stdio: ["ignore", "pipe", "inherit"],
+  },
+);
 let browser;
 try {
   const ready = new Promise((resolve, reject) => {
@@ -26,7 +37,7 @@ try {
   const click = (value) => text(value).click();
   await page.goto("http://127.0.0.1:3187");
   await text("Linear").waitFor();
-  await page.screenshot({ path: "demo.png", fullPage: true });
+  if (!preview) await page.screenshot({ path: "demo.png", fullPage: true });
   await click("Add application");
   await page.getByLabel("Company").fill("Aurora");
   await page.getByLabel("Role", { exact: true }).fill("Engineer");

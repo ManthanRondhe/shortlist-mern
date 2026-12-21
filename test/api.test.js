@@ -75,3 +75,20 @@ test("handle bad JSON and unsupported content types", async () => {
     assert.ok((await response.json()).error);
   }
 });
+test("newest first, with deterministic ordering on ties", async () => {
+  await Job.init();
+  const a = await Job.create(sample);
+  const b = await Job.create(sample);
+  const c = await Job.create(sample);
+  await Job.collection.updateMany(
+    { _id: { $in: [a._id, b._id] } },
+    { $set: { updatedAt: new Date(0) } },
+  );
+  const rows = await call("GET", 200);
+  assert.deepEqual(
+    rows.map((j) => j._id),
+    [c.id, b.id, a.id],
+  );
+  const indexes = await Job.collection.indexes();
+  assert.ok(indexes.some((i) => i.key.updatedAt === -1 && i.key._id === -1));
+});

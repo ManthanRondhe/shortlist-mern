@@ -12,4 +12,5 @@ const schema = new mongoose.Schema(
   },
   { timestamps: true, versionKey: false },
 );
+schema.index({ updatedAt: -1, _id: -1 });
 export const Job = mongoose.model("Job", schema);
