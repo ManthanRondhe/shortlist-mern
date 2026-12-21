@@ -6,7 +6,8 @@
     "test": "node --test",
     "start": "node --env-file-if-exists=.env server/start.js",
     "build": "vite build",
-    "demo": "npm run build && node server/start.js --demo"
+    "demo": "npm run build && node server/start.js --demo",
+    "test:browser": "npm run build && node scripts/browser.js"
   },
   "keywords": [],
   "author": "",
