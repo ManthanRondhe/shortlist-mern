@@ -92,3 +92,38 @@ test("newest first, with deterministic ordering on ties", async () => {
   const indexes = await Job.collection.indexes();
   assert.ok(indexes.some((i) => i.key.updatedAt === -1 && i.key._id === -1));
 });
+test("hosted visitors can only see and modify their own records", async (t) => {
+  process.env.HOSTED_DEMO = "1";
+  t.after(() => {
+    delete process.env.HOSTED_DEMO;
+  });
+  async function visit() {
+    const r = await fetch(url);
+    assert.deepEqual(await r.json(), []);
+    const cookie = r.headers.get("set-cookie");
+    assert.match(cookie, /HttpOnly/);
+    assert.match(cookie, /Secure/);
+    return cookie.split(";")[0];
+  }
+  const first = await visit();
+  const send = (cookie, method, path = "", data) =>
+    fetch(url + path, {
+      method,
+      headers: { cookie, "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+  const created = await (await send(first, "POST", "", sample)).json();
+  assert.ok(created._id);
+  assert.equal(created.owner, undefined);
+  const second = await visit();
+  const path = "/" + created._id;
+  assert.equal((await send(second, "PUT", path, sample)).status, 404);
+  assert.equal((await send(second, "DELETE", path)).status, 404);
+  assert.equal((await send(first, "PUT", path, sample)).status, 200);
+  assert.equal((await (await send(first, "GET")).json()).length, 1);
+  await Job.collection.updateOne(
+    { _id: new mongoose.Types.ObjectId(created._id) },
+    { $set: { expiresAt: new Date(0) } },
+  );
+  assert.deepEqual(await (await send(first, "GET")).json(), []);
+});

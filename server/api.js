@@ -1,9 +1,12 @@
+import { workspace, hosted } from "./workspace.js";
 import express from "express";
 import mongoose from "mongoose";
 import { fields } from "../shared.js";
 import { Job } from "./job.js";
 export { Job };
 export const app = express();
+if (hosted()) app.set("trust proxy", 1);
+app.use("/api", workspace);
 app.use(express.json({ limit: "24kb" }));
 app.use("/api", (req, res, next) => {
   if (["POST", "PUT"].includes(req.method) && !req.is("application/json"))
@@ -12,7 +15,7 @@ app.use("/api", (req, res, next) => {
 });
 
 app.get("/api/jobs", async (req, res) =>
-  res.json(await Job.find().sort({ updatedAt: -1, _id: -1 }).lean()),
+  res.json(await Job.find(req.scope).sort({ updatedAt: -1, _id: -1 }).lean()),
 );
 function validate(req, res, next) {
   const result = fields.safeParse(req.body);
@@ -23,11 +26,16 @@ function validate(req, res, next) {
     });
   }
   req.job = result.data;
+  if (req.expiry) req.job.expiresAt = req.expiry;
   next();
 }
-app.post("/api/jobs", validate, async (req, res) =>
-  res.status(201).json(await Job.create(req.job)),
-);
+app.post("/api/jobs", validate, async (req, res) => {
+  const job = await Job.create({ ...req.job, owner: req.scope.owner });
+  const data = job.toObject();
+  delete data.owner;
+  delete data.expiresAt;
+  res.status(201).json(data);
+});
 app.param("id", (req, res, next, id) =>
   mongoose.isObjectIdOrHexString(id)
     ? next()
@@ -43,14 +51,17 @@ function respond(res, job) {
 app.put("/api/jobs/:id", validate, async (req, res) =>
   respond(
     res,
-    await Job.findByIdAndUpdate(req.params.id, req.job, {
+    await Job.findOneAndUpdate({ ...req.scope, _id: req.params.id }, req.job, {
       returnDocument: "after",
       runValidators: true,
     }),
   ),
 );
 app.delete("/api/jobs/:id", async (req, res) =>
-  respond(res, await Job.findByIdAndDelete(req.params.id)),
+  respond(
+    res,
+    await Job.findOneAndDelete({ ...req.scope, _id: req.params.id }),
+  ),
 );
 app.use("/api", (req, res) =>
   res.status(404).json({ error: "Unknown endpoint." }),

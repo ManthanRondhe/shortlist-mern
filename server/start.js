@@ -14,6 +14,7 @@ try {
   console.error("MongoDB unavailable. Check MONGODB_URI or use npm run demo.");
   process.exit(1);
 }
+await Job.init();
 if (db) await Job.insertMany(examplesForToday().reverse());
 const port = Number(process.env.PORT || 3000);
 app.listen(port, process.env.HOST || "127.0.0.1", () =>

@@ -54,7 +54,9 @@ function App() {
           <span>
             {import.meta.env.MODE === "preview"
               ? "Demo · Saved in this tab"
-              : "Personal workspace"}
+              : import.meta.env.VITE_HOSTED_DEMO === "1"
+                ? "Demo · Sample data only · 24h expiry"
+                : "Personal workspace"}
           </span>
         </header>
       </nav>

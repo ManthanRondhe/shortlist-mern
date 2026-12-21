@@ -47,7 +47,7 @@ The server waits for MongoDB before listening. If startup fails, check the conne
 - **React + Vite** — `src/main.jsx` owns dashboard state. `Editor.jsx` handles form state and confirmation, `FollowUp.jsx` formats dates, and `api.js` handles HTTP and error responses. The dashboard derives counts and filtered results from one list. Writes update the list only after the server confirms them. A failed save keeps the form open.
 - **Shared validation** — `shared.js` defines the stages and a strict Zod schema. The server validates every write independently. Date-only strings keep follow-ups on the selected calendar day across time zones.
 - **Express on Node.js** — `server/start.js` connects to MongoDB and starts the process. `server/api.js` serves the Vite build and handles JSON requests on the same origin.
-- **MongoDB + Mongoose** — `server/job.js` defines one document per application with automatic creation and update timestamps. A compound index on updatedAt and _id supports newest-first retrieval with stable ordering on ties. The list uses lean reads to avoid building full Mongoose documents.
+- **MongoDB + Mongoose** — `server/job.js` defines one document per application with automatic creation and update timestamps. A compound index on owner, updatedAt and _id supports newest-first retrieval with stable ordering on ties. The list uses lean reads to avoid building full Mongoose documents.
 
 | Request | Success |
 | --- | --- |
@@ -83,5 +83,11 @@ Codex helped implement and test the app. For codebase analysis I ran the local i
 
 ## Limitations
 
-Designed for one user on localhost. There is no authentication or tenant isolation. Keep the server private. Search loads all records into the browser, so large datasets would need server-side filtering and pagination. Concurrent edits use the last saved version. Follow-ups are visual reminders only.
+Default local mode is single-user. Keep it private. Use hosted demo mode for public previews. Search loads all records into the browser, so large datasets would need server-side filtering and pagination. Concurrent edits use the last saved version. Follow-ups are visual reminders only.
+
+## Hosted MERN demo
+
+[Deploy to Render](https://render.com/deploy?repo=https://github.com/ManthanRondhe/shortlist-mern) with a separate MongoDB Atlas M0 database. Check that the service plan is Free. Enter the Atlas driver URI as the MONGODB_URI secret in Render. Use a database user with readWrite access to the shortlist database only. In Atlas Network Access, allow the outbound ranges shown under Connect → Outbound in Render. Redeploy after the network rules become active if the initial connection failed. Automatic deployment is off.
+
+The service serves the React build and API together. The hosted dashboard starts empty. Use fictional records only. A secure HTTP-only cookie identifies each browser workspace. The API applies the workspace filter to every operation, limits requests and hides records 24 hours after their last write. MongoDB removes expired records asynchronously. Clearing the cookie loses access. This is a temporary demo without user accounts. The free service may take a minute to wake up.
 

@@ -15,12 +15,13 @@ Mongoose sends the write to MongoDB. The update handler requests the document af
 
 ## Questions to practice
 
-**Why add a second sort field?** Two writes can share a millisecond. Sorting by descending ID breaks ties consistently. The compound index matches both sort keys. It costs storage and extra work on writes. The API test forces a tie and checks the response order and index definition. It does not measure production latency.
+**Why add a second sort field?** Two writes can share a millisecond. Sorting by descending ID breaks ties consistently. With an equality filter on owner, the compound index matches both sort keys. It costs storage and extra work on writes. The API test forces a tie and checks the response order and index definition. It does not measure production latency.
 
 **Why keep dates as strings?** Follow-ups refer to calendar days. Zero-padded ISO dates compare in chronological order, and the UI interprets them in local time. A scheduled notification would need an explicit time and time zone.
 
 **What happens if another client deletes the record?** A malformed ID returns 400. A valid ID with no record returns 404. Concurrent edits currently use last-write-wins. A version field checked during update could prevent silent overwrites.
 
-**What would change for a hosted multi-user service?** Authenticate each user and scope every query by owner. Add an owner prefix to the sort index and use cursor pagination. Keep Atlas credentials in server environment variables. The current local server has no user isolation, which is why the public preview uses per-tab sample data.
+**What would change for a hosted multi-user service?** Authenticate each user and scope every query by owner. Replace the temporary browser identifier with a durable account ID and use cursor pagination. Keep Atlas credentials in server environment variables. The current local server has no user isolation, which is why the public preview uses per-tab sample data.
 
 **How do the tests complement each other?** Node tests call the API against temporary MongoDB and inspect stored documents. Playwright checks the user experience across refreshes and desktop and narrow viewports. Preview mode tests the browser adapter separately.
+
