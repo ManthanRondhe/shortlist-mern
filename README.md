@@ -2,9 +2,11 @@
 
 Shortlist is a personal job application tracker. It puts the role, current stage, notes and next follow-up in one place so you can pick up a search without digging through email.
 
-[Try the live preview](https://manthanrondhe.github.io/shortlist-mern/) · [Implementation walkthrough](WALKTHROUGH.md)
+[Open the live MERN app](https://shortlist-mern.onrender.com/) · [Browse sample data](https://manthanrondhe.github.io/shortlist-mern/) · [Implementation walkthrough](WALKTHROUGH.md)
 
-The GitHub Pages preview runs the same React interface with sample data in session storage. Changes survive reloads within the tab. Use fictional entries. Run the MERN version below to exercise Express and MongoDB.
+**Try the full stack.** The Render app uses Express and MongoDB Atlas. Allow about a minute for a cold start. Choose **Add application**, enter a fictional company and role, then refresh to see the saved record. Each browser starts with an empty workspace. Records expire 24 hours after their last write.
+
+The GitHub Pages sample dashboard stores changes in the current tab. The screenshot below shows that sample dataset.
 
 ![Shortlist dashboard with sample applications](demo.png)
 
@@ -71,6 +73,10 @@ Errors return an `error` message. Invalid fields and malformed IDs return 400, m
 
 - To test the static version, run `npm run build:preview`, set `TEST_PREVIEW=1` and run `node scripts/browser.js`. The preview build goes into the ignored preview directory.
 
+### Live deployment checks
+
+On Render, a temporary application was created, retrieved, edited and deleted. A second visitor could neither list nor modify that record. The API rejected an invalid stage. A separate Chrome run verified the form, reload, stage filter, search, 375px layout and deletion against the live service.
+
 ## AI development experience
 
 Codex helped implement and test the app. For codebase analysis I ran the local indexer bundled with the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) version 2.3.5 directly against Git commits and inspected its generated catalog. I also tried the extension’s chat for a refactor review. Provider startup and login errors prevented a response. The three findings below came from the local analysis engine.
@@ -90,4 +96,3 @@ Default local mode is single-user. Keep it private. Use hosted demo mode for pub
 [Deploy to Render](https://render.com/deploy?repo=https://github.com/ManthanRondhe/shortlist-mern) with a separate MongoDB Atlas M0 database. Check that the service plan is Free. Enter the Atlas driver URI as the MONGODB_URI secret in Render. Use a database user with readWrite access to the shortlist database only. In Atlas Network Access, allow the outbound ranges shown under Connect → Outbound in Render. Redeploy after the network rules become active if the initial connection failed. Automatic deployment is off.
 
 The service serves the React build and API together. The hosted dashboard starts empty. Use fictional records only. A secure HTTP-only cookie identifies each browser workspace. The API applies the workspace filter to every operation, limits requests and hides records 24 hours after their last write. MongoDB removes expired records asynchronously. Clearing the cookie loses access. This is a temporary demo without user accounts. The free service may take a minute to wake up.
-
